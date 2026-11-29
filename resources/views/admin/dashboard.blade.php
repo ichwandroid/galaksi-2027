@@ -84,7 +84,7 @@
         </div>
         <div class="panel-body">
           @php $maxCat = max(1, (int) collect($ticketByCategory)->max()); @endphp
-          @foreach (['VIP', 'Keluarga', 'Reguler'] as $cat)
+          @foreach (['Regular', 'VIP'] as $cat)
             @php $qty = (int) ($ticketByCategory[$cat] ?? 0); @endphp
             <div class="bar-row">
               <div class="bar-label-row">

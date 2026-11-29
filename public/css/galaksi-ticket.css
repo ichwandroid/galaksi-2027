@@ -252,6 +252,21 @@ html, body {
   color: rgba(182, 176, 149, 0.78);
 }
 
+.ticket-tier-descriptions {
+  margin-top: 18px;
+  color: rgba(182, 176, 149, 0.82);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ticket-tier-descriptions p {
+  margin: 0 0 12px;
+}
+
+.ticket-tier-descriptions strong {
+  color: #e6e1cf;
+}
+
 /* Form Panel */
 .ticket-panel {
   border: 1px solid rgba(182, 176, 149, 0.24);
@@ -299,6 +314,12 @@ html, body {
 .form-input:focus {
   border-color: #b6b095;
   background: rgba(255, 255, 255, 0.06);
+}
+
+.form-input[readonly] {
+  color: rgba(230, 225, 207, 0.72);
+  background: rgba(255, 255, 255, 0.015);
+  cursor: default;
 }
 
 select.form-input option {

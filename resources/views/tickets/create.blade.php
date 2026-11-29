@@ -63,21 +63,11 @@
           </div>
         </div>
 
-        <div class="ticket-tiers" data-tier-cards>
-          @foreach ($categories as $key => $cat)
-            <div
-              class="ticket-tier-card {{ old('category', 'Reguler') === $key ? 'is-selected' : '' }}"
-              data-tier-option="{{ $key }}"
-              data-tier-price="{{ $cat['price'] }}"
-            >
-              <div class="ticket-tier-head">
-                <span class="ticket-tier-name">{{ $cat['label'] }}</span>
-                <span class="ticket-tier-price lys-sans">Rp {{ number_format($cat['price'], 0, ',', '.') }}</span>
-              </div>
-              <div class="ticket-tier-desc lys-sans">{{ $cat['desc'] }}</div>
-            </div>
-          @endforeach
+        <div class="ticket-tier-descriptions lys-sans" aria-label="Informasi jenis tiket">
+          <p><strong>Reguler — Rp 35.000</strong><br>Berlaku untuk 2 orang tua, termasuk akses pertunjukan dan expo pendidikan.</p>
+          <p><strong>VIP — Rp 75.000</strong><br>Berlaku untuk 2 orang tua, termasuk akses VIP pertunjukan dan expo pendidikan.</p>
         </div>
+
       </div>
 
       <div class="ticket-panel">
@@ -97,9 +87,39 @@
         <form method="POST" action="{{ route('tickets.store') }}">
           @csrf
 
-          <div class="form-field">
-            <label for="buyer_name" class="lys-sans">Nama Lengkap</label>
-            <input id="buyer_name" type="text" name="buyer_name" value="{{ old('buyer_name') }}" class="form-input" placeholder="Masukkan nama lengkap pemesan" required>
+          <input type="hidden" id="student_id" name="student_id" value="{{ old('student_id') }}">
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="jenjang" class="lys-sans">Jenjang</label>
+              <select id="jenjang" class="form-input" data-student-level required><option value="">Pilih jenjang</option></select>
+            </div>
+            <div class="form-field">
+              <label for="kelas" class="lys-sans">Kelas</label>
+              <select id="kelas" class="form-input" data-student-class disabled required><option value="">Pilih kelas</option></select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="rombel" class="lys-sans">Rombel</label>
+              <select id="rombel" class="form-input" data-student-group disabled required><option value="">Pilih rombel</option></select>
+            </div>
+            <div class="form-field">
+              <label for="student_name" class="lys-sans">Nama Lengkap Siswa</label>
+              <select id="student_name" class="form-input" data-student-name disabled required><option value="">Pilih nama siswa</option></select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="parent_one" class="lys-sans">Nama Orang Tua 1</label>
+              <input id="parent_one" type="text" class="form-input" readonly aria-readonly="true" placeholder="Terisi setelah memilih siswa">
+            </div>
+            <div class="form-field">
+              <label for="parent_two" class="lys-sans">Nama Orang Tua 2</label>
+              <input id="parent_two" type="text" class="form-input" readonly aria-readonly="true" placeholder="Terisi setelah memilih siswa">
+            </div>
           </div>
 
           <div class="form-row-2">
@@ -132,11 +152,6 @@
             </div>
           </div>
 
-          <div class="form-field">
-            <label for="notes" class="lys-sans">Catatan / Nama Siswa &amp; Jenjang (Opsional)</label>
-            <input id="notes" type="text" name="notes" value="{{ old('notes') }}" class="form-input" placeholder="Contoh: Wali murid ananda Zahra (SD 4)">
-          </div>
-
           <div class="ticket-summary">
             <span class="ticket-summary-label lys-sans">Estimasi Total</span>
             <span class="ticket-summary-total" data-total-display>Rp 75.000</span>
@@ -157,7 +172,71 @@
     const select = document.querySelector('[data-category-select]');
     const qtyInput = document.querySelector('[data-quantity-input]');
     const totalDisplay = document.querySelector('[data-total-display]');
-    const cards = document.querySelectorAll('[data-tier-option]');
+    const levelSelect = document.querySelector('[data-student-level]');
+    const classSelect = document.querySelector('[data-student-class]');
+    const groupSelect = document.querySelector('[data-student-group]');
+    const studentSelect = document.querySelector('[data-student-name]');
+    const studentId = document.querySelector('#student_id');
+    const studentFields = {
+      parent_one: document.querySelector('#parent_one'),
+      parent_two: document.querySelector('#parent_two'),
+      buyer_email: document.querySelector('#buyer_email'),
+      buyer_phone: document.querySelector('#buyer_phone'),
+    };
+
+    const resetOptions = (element, label) => {
+      element.replaceChildren(new Option(label, ''));
+      element.disabled = true;
+    };
+
+    const loadOptions = async (element, label, params) => {
+      resetOptions(element, label);
+      const query = new URLSearchParams(params);
+      const response = await fetch(`{{ route('tickets.students.options') }}?${query}`);
+      if (!response.ok) return;
+      (await response.json()).forEach((item) => {
+        const value = typeof item === 'string' ? item : item.id;
+        const text = typeof item === 'string' ? item : item.nama_lengkap;
+        element.add(new Option(text, value));
+      });
+      element.disabled = false;
+    };
+
+    const loadStudentLevels = () => loadOptions(levelSelect, 'Pilih jenjang', {});
+    loadStudentLevels();
+
+    levelSelect.addEventListener('change', () => {
+      resetOptions(classSelect, 'Pilih kelas');
+      resetOptions(groupSelect, 'Pilih rombel');
+      resetOptions(studentSelect, 'Pilih nama siswa');
+      studentId.value = '';
+      if (levelSelect.value) loadOptions(classSelect, 'Pilih kelas', { jenjang: levelSelect.value });
+    });
+
+    classSelect.addEventListener('change', () => {
+      resetOptions(groupSelect, 'Pilih rombel');
+      resetOptions(studentSelect, 'Pilih nama siswa');
+      studentId.value = '';
+      if (classSelect.value) loadOptions(groupSelect, 'Pilih rombel', { jenjang: levelSelect.value, kelas: classSelect.value });
+    });
+
+    groupSelect.addEventListener('change', () => {
+      resetOptions(studentSelect, 'Pilih nama siswa');
+      studentId.value = '';
+      if (groupSelect.value) loadOptions(studentSelect, 'Pilih nama siswa', { jenjang: levelSelect.value, kelas: classSelect.value, rombel: groupSelect.value, q: '' });
+    });
+
+    studentSelect.addEventListener('change', async () => {
+      studentId.value = studentSelect.value;
+      if (!studentId.value) return;
+      const response = await fetch(`{{ url('/tiket/siswa') }}/${studentId.value}`);
+      if (!response.ok) return;
+      const student = await response.json();
+      studentFields.parent_one.value = student.nama_orang_tua_1 || '';
+      studentFields.parent_two.value = student.nama_orang_tua_2 || '';
+      studentFields.buyer_email.value = student.email || '';
+      studentFields.buyer_phone.value = student.whatsapp || '';
+    });
 
     const updateTotal = () => {
       const opt = select.options[select.selectedIndex];
@@ -166,17 +245,7 @@
       const total = price * qty;
       totalDisplay.textContent = 'Rp ' + total.toLocaleString('id-ID');
 
-      cards.forEach((card) => {
-        card.classList.toggle('is-selected', card.dataset.tierOption === select.value);
-      });
     };
-
-    cards.forEach((card) => {
-      card.addEventListener('click', () => {
-        select.value = card.dataset.tierOption;
-        updateTotal();
-      });
-    });
 
     select.addEventListener('change', updateTotal);
     qtyInput.addEventListener('input', updateTotal);

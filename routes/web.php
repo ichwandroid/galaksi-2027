@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventSettingController;
+use App\Http\Controllers\Admin\SchoolStudentController;
 use App\Http\Controllers\Admin\SponsorController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TicketOrderController;
@@ -43,6 +44,8 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('/tiket', [TicketRegistrationController::class, 'create'])->name('tickets.create');
+Route::get('/tiket/siswa/options', [TicketRegistrationController::class, 'studentOptions'])->name('tickets.students.options');
+Route::get('/tiket/siswa/{student}', [TicketRegistrationController::class, 'student'])->name('tickets.students.show');
 Route::post('/tiket', [TicketRegistrationController::class, 'store'])->name('tickets.store');
 Route::get('/tiket/{orderCode}', [TicketRegistrationController::class, 'show'])->name('tickets.show');
 Route::get('/tenant', function () {
@@ -84,6 +87,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/sponsor', [SponsorController::class, 'store'])->name('sponsors.store');
         Route::patch('/sponsor/{sponsor}/status', [SponsorController::class, 'updateStatus'])->name('sponsors.status');
         Route::delete('/sponsor/{sponsor}', [SponsorController::class, 'destroy'])->name('sponsors.destroy');
+
+        Route::get('/siswa', [SchoolStudentController::class, 'index'])->name('students.index');
+        Route::get('/siswa/template', [SchoolStudentController::class, 'template'])->name('students.template');
+        Route::post('/siswa/import', [SchoolStudentController::class, 'import'])->name('students.import');
 
         Route::get('/pengaturan', [EventSettingController::class, 'edit'])->name('settings.edit');
         Route::put('/pengaturan', [EventSettingController::class, 'update'])->name('settings.update');

@@ -1,58 +1,104 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# GALAKSI 2027
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web untuk acara GALAKSI 2027. Aplikasi ini menyediakan halaman informasi acara, pendaftaran tiket, informasi tenant, dan panel admin untuk mengelola pesanan tiket, tenant, sponsor, serta pengaturan acara.
 
-## About Laravel
+## Teknologi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3 atau lebih baru
+- Laravel 13
+- Composer
+- Node.js dan npm
+- Database yang didukung Laravel (SQLite, MySQL, atau PostgreSQL)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Menjalankan secara lokal
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. Pasang dependensi PHP dan JavaScript:
 
-## Learning Laravel
+   ```bash
+   composer install
+   npm install
+   ```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+2. Siapkan konfigurasi lingkungan dan kunci aplikasi:
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+3. Atur koneksi database di `.env`. Untuk menggunakan SQLite, buat berkas database terlebih dahulu dan atur `DB_CONNECTION=sqlite` serta `DB_DATABASE` ke path berkas tersebut.
 
-## Agentic Development
+4. Jalankan migrasi dan (opsional) data contoh:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+   ```bash
+   php artisan migrate
+   php artisan db:seed
+   ```
 
-```bash
-composer require laravel/boost --dev
+   Seeder membuat akun admin dan data contoh tiket, tenant, serta sponsor. Kredensial admin awal: `admin@galaksi.sch.id` / `password`. Ganti kata sandi tersebut sebelum aplikasi digunakan di lingkungan bersama atau produksi.
 
-php artisan boost:install
+### Mengimpor roster siswa
+
+Form tiket memerlukan data roster. Setelah migrasi, masuk sebagai admin dan buka **Data Siswa** untuk melihat roster serta mengimpor CSV melalui tombol **Import CSV**. Data juga dapat diimpor melalui perintah Artisan.
+
+Siapkan CSV UTF-8 dengan header berikut:
+
+```text
+jenjang,kelas,rombel,nama_lengkap,nama_orang_tua_1,nama_orang_tua_2,email,whatsapp
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+```bash
+php artisan students:import /path/ke/roster.csv
+```
 
-## Contributing
+Baris dengan identitas siswa yang sama (jenjang, kelas, rombel, dan nama lengkap) akan memperbarui informasi orang tua dan kontak. Email dan WhatsApp boleh kosong; pemesan dapat mengisinya saat mendaftar tiket. Simpan file roster dengan aman karena berisi data pribadi siswa dan orang tua.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+5. Jalankan server Laravel dan Vite di terminal terpisah:
 
-## Code of Conduct
+   ```bash
+   php artisan serve
+   ```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+   ```bash
+   npm run dev
+   ```
 
-## Security Vulnerabilities
+   Buka alamat lokal yang ditampilkan oleh `php artisan serve`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Untuk membuat aset frontend siap produksi, jalankan `npm run build`.
 
-## License
+## Fitur dan halaman
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `/` — halaman utama acara GALAKSI 2027.
+- `/tiket` — formulir pendaftaran tiket; setelah mendaftar, pemesan dapat melihat ringkasan melalui kode pesanan.
+- `/tenant` — informasi tenant.
+- `/admin/login` — masuk ke panel admin.
+- `/admin` — ringkasan admin setelah login.
+- `/admin/tiket`, `/admin/tenant`, `/admin/sponsor` — pengelolaan data acara.
+- `/admin/pengaturan` — pengaturan informasi dan tautan acara.
+
+Panel admin mengharuskan akun dengan hak admin. Gunakan akun seeder hanya untuk pengembangan lokal.
+
+## Perintah pengembangan
+
+```bash
+php artisan route:list
+php artisan migrate
+php artisan db:seed
+npm run build
+```
+
+Jalankan pengujian aplikasi dengan:
+
+```bash
+php artisan test
+```
+
+## Struktur proyek
+
+- `app/Http/Controllers` — pengendali halaman publik dan panel admin.
+- `app/Models` — model pesanan tiket, tenant, sponsor, pengguna, dan pengaturan acara.
+- `database/migrations` — skema database.
+- `database/seeders/DatabaseSeeder.php` — akun admin dan data contoh untuk pengembangan.
+- `resources/views` — tampilan Blade.
+- `routes/web.php` — rute web aplikasi.
