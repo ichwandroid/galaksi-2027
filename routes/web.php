@@ -64,6 +64,8 @@ Route::get('/tenant', function () {
     ]);
 })->name('tenant.info');
 
+Route::view('/sponsor', 'sponsor')->name('sponsor.info');
+
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
