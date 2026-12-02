@@ -13,6 +13,16 @@ use Illuminate\View\View;
 
 class TicketRegistrationController extends Controller
 {
+    public const PRICE_REGULER = 35000;
+
+    public const PRICE_VIP = 75000;
+
+    public const PRICE_UPGRADE_VIP = 40000;
+
+    public const FREE_STUDENT_TICKETS = 1;
+
+    public const FREE_PARENT_TICKETS = 2;
+
     /**
      * Ticket categories and unit prices (IDR).
      *
@@ -23,13 +33,13 @@ class TicketRegistrationController extends Controller
         return [
             'Reguler' => [
                 'label' => 'Reguler',
-                'price' => 35000,
-                'desc' => 'Berlaku untuk 2 orang tua. Akses pertunjukan dan expo pendidikan.',
+                'price' => self::PRICE_REGULER,
+                'desc' => 'Tiket tambahan Reguler untuk akses pertunjukan dan expo pendidikan.',
             ],
             'VIP' => [
                 'label' => 'VIP',
-                'price' => 75000,
-                'desc' => 'Berlaku untuk 2 orang tua. Akses VIP pertunjukan dan expo pendidikan.',
+                'price' => self::PRICE_VIP,
+                'desc' => 'Tiket tambahan VIP untuk akses kursi prioritas pertunjukan dan expo pendidikan.',
             ],
         ];
     }
@@ -39,6 +49,11 @@ class TicketRegistrationController extends Controller
         return view('tickets.create', [
             'setting' => EventSetting::current(),
             'categories' => self::categories(),
+            'prices' => [
+                'reguler' => self::PRICE_REGULER,
+                'vip' => self::PRICE_VIP,
+                'upgrade_vip' => self::PRICE_UPGRADE_VIP,
+            ],
         ]);
     }
 
@@ -73,25 +88,77 @@ class TicketRegistrationController extends Controller
 
     public function student(SchoolStudent $student): JsonResponse
     {
-        return response()->json($student->only(['id', 'nama_lengkap', 'nama_orang_tua_1', 'nama_orang_tua_2', 'email', 'whatsapp']));
+        return response()->json([
+            ...$student->only(['id', 'nama_lengkap', 'nama_orang_tua_1', 'nama_orang_tua_2', 'email', 'whatsapp']),
+            'parent_quota_claimed' => $this->hasClaimedFamilyParentQuota($student),
+        ]);
+    }
+
+    private function hasClaimedFamilyParentQuota(SchoolStudent $student): bool
+    {
+        if (blank($student->no_kk)) {
+            return false;
+        }
+
+        return TicketOrder::query()
+            ->where('status', '!=', 'cancelled')
+            ->where('is_attending', true)
+            ->where('parent_tickets_qty', '>', 0)
+            ->whereHas('student', fn ($query) => $query->where('no_kk', $student->no_kk))
+            ->exists();
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $categories = self::categories();
-
         $validated = $request->validate([
             'student_id' => ['required', 'integer', 'exists:school_students,id'],
             'buyer_email' => ['required', 'email', 'max:255'],
             'buyer_phone' => ['required', 'string', 'max:32'],
-            'category' => ['required', 'in:'.implode(',', array_keys($categories))],
-            'quantity' => ['required', 'integer', 'min:1', 'max:20'],
+            'upgrade_vip_qty' => ['nullable', 'integer', 'min:0', 'max:2'],
+            'extra_reguler_qty' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'extra_vip_qty' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $student = SchoolStudent::query()->findOrFail($validated['student_id']);
+        $parentQuotaClaimed = $this->hasClaimedFamilyParentQuota($student);
 
-        $unitPrice = $categories[$validated['category']]['price'];
-        $totalAmount = $unitPrice * (int) $validated['quantity'];
+        $parentTicketsQty = $parentQuotaClaimed ? 0 : self::FREE_PARENT_TICKETS;
+        $upgradeVipQty = $parentTicketsQty > 0 ? (int) ($validated['upgrade_vip_qty'] ?? 0) : 0;
+        $extraRegulerQty = (int) ($validated['extra_reguler_qty'] ?? 0);
+        $extraVipQty = (int) ($validated['extra_vip_qty'] ?? 0);
+
+        $totalQuantity = self::FREE_STUDENT_TICKETS + $parentTicketsQty + $extraRegulerQty + $extraVipQty;
+        $totalAmount = ($upgradeVipQty * self::PRICE_UPGRADE_VIP)
+            + ($extraRegulerQty * self::PRICE_REGULER)
+            + ($extraVipQty * self::PRICE_VIP);
+        $category = ($upgradeVipQty > 0 || $extraVipQty > 0) ? 'VIP' : 'Reguler';
+
+        $parentRegulerQty = $parentTicketsQty - $upgradeVipQty;
+        $summaryParts = ['Hadir', '1 Siswa (Gratis)'];
+        if ($parentTicketsQty === 0) {
+            $summaryParts[] = '0 Ortu (Kuota keluarga sudah terpakai)';
+        } else {
+            if ($parentRegulerQty > 0) {
+                $summaryParts[] = "{$parentRegulerQty} Ortu Reguler (Gratis)";
+            }
+            if ($upgradeVipQty > 0) {
+                $summaryParts[] = "{$upgradeVipQty} Ortu Upgrade VIP";
+            }
+        }
+        if ($extraRegulerQty > 0) {
+            $summaryParts[] = "+{$extraRegulerQty} Tambahan Reguler";
+        }
+        if ($extraVipQty > 0) {
+            $summaryParts[] = "+{$extraVipQty} Tambahan VIP";
+        }
+        $summaryText = implode(' · ', $summaryParts);
+
+        $parents = trim($student->nama_orang_tua_1.' / '.$student->nama_orang_tua_2, ' /');
+        $notesParts = ["Orang tua: {$parents}", $summaryText];
+        if (filled($validated['notes'] ?? null)) {
+            $notesParts[] = 'Catatan: '.trim((string) $validated['notes']);
+        }
 
         do {
             $orderCode = 'GLK-2027-'.strtoupper(Str::random(5));
@@ -99,14 +166,20 @@ class TicketRegistrationController extends Controller
 
         $order = TicketOrder::query()->create([
             'order_code' => $orderCode,
+            'student_id' => $student->id,
             'buyer_name' => $student->nama_lengkap,
             'buyer_email' => $validated['buyer_email'],
             'buyer_phone' => $validated['buyer_phone'],
-            'category' => $validated['category'],
-            'quantity' => (int) $validated['quantity'],
+            'is_attending' => true,
+            'category' => $category,
+            'parent_tickets_qty' => $parentTicketsQty,
+            'upgrade_vip_qty' => $upgradeVipQty,
+            'extra_reguler_qty' => $extraRegulerQty,
+            'extra_vip_qty' => $extraVipQty,
+            'quantity' => $totalQuantity,
             'total_amount' => $totalAmount,
             'status' => 'pending',
-            'notes' => 'Orang tua: '.$student->nama_orang_tua_1.' / '.$student->nama_orang_tua_2,
+            'notes' => implode(' | ', $notesParts),
         ]);
 
         return redirect()->route('tickets.show', $order->order_code);

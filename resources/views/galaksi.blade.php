@@ -28,13 +28,12 @@
   ])->filter(fn ($item) => strtolower($item['platform'] ?? '') !== 'website');
 
   $taglineLines = [
-      ['text' => 'Pesan', 'small' => false],
-      ['text' => 'tiket', 'small' => true],
-      ['text' => 'Galaksi-mu', 'small' => false],
-      ['text' => 'sekarang', 'small' => true],
+      ['text' => 'Pastikan', 'small' => false],
+      ['text' => 'Kehadiranmu', 'small' => true],
+      ['text' => 'Sekarang', 'small' => false],
   ];
 
-  $navItems = ['Cover', 'Galaksi', 'Jenjang', 'Expo', 'Jadwal', 'Tiketing', 'Kontak'];
+  $navItems = ['Cover', 'Galaksi', 'Jenjang', 'Expo', 'Jadwal', 'Kehadiran', 'Kontak'];
 @endphp
 
 <div class="galaksi-shell">
@@ -225,16 +224,16 @@
                 class="lys-btn lys-sans"
                 data-ticket-btn
               >
-                <span>Buka Formulir Tiket</span>
+                <span>Konfirmasi Kehadiran</span>
                 <span class="lys-btn-arr" aria-hidden="true">→</span>
               </a>
               <div class="lys-sans lys-hint-text" data-ticket-hint hidden>
-                Tautan formulir pendaftaran tiket dapat dihubungkan melalui variabel <code>$ticketFormUrl</code> di controller/route Laravel.
+                Tautan formulir konfirmasi kehadiran dapat dihubungkan melalui variabel <code>$ticketFormUrl</code> di controller/route Laravel.
               </div>
             </div>
           </div>
           <div class="lys-sans lys-hidden-init lys-scene-caption" data-sc="5" data-fx="rise" data-d="0.7">
-            <span class="lys-crimson">06</span> — Tiketing Galaksi
+            <span class="lys-crimson">06</span> — Konfirmasi Kehadiran
           </div>
         </div>
 

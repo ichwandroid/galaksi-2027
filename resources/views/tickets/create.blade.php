@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pemesanan Tiket — GALAKSI {{ $setting->event_year }}</title>
+  <title>Konfirmasi Kehadiran — GALAKSI {{ $setting->event_year }}</title>
   <link rel="icon" type="image/png" href="{{ asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png') }}">
   <link rel="apple-touch-icon" href="{{ asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,15 +37,15 @@
     <div class="ticket-grid">
       <div>
         <div class="ticket-eyebrow-row">
-          <span class="ticket-eyebrow lys-sans">Tiketing Galaksi {{ $setting->event_year }}</span>
+          <span class="ticket-eyebrow lys-sans">Konfirmasi Kehadiran · Galaksi {{ $setting->event_year }}</span>
           <span class="ticket-eyebrow-rule"></span>
         </div>
 
-        <h1 class="ticket-title">Pesan Tiket <em>Galaksi-mu</em></h1>
+        <h1 class="ticket-title">Konfirmasi <em>Kehadiran</em></h1>
         <div class="ticket-divider"></div>
 
         <p class="ticket-lead">
-          Saksikan pertunjukan teater musikal kolaborasi Playgroup, TK, SD, dan SMP Sekolah Alam Anak Saleh serta kunjungi Expo Pendidikan untuk publik.
+          Setiap siswa yang hadir berhak mendapatkan <strong>gratis 1 Tiket Siswa &amp; 2 Tiket Orang Tua Reguler</strong>. Anda juga dapat memindahkan (upgrade) tiket orang tua ke VIP atau menambah tiket Reguler/VIP tambahan.
         </p>
 
         <div class="ticket-event-box">
@@ -63,15 +63,29 @@
           </div>
         </div>
 
-        <div class="ticket-tier-descriptions lys-sans" aria-label="Informasi jenis tiket">
-          <p><strong>Reguler — Rp 35.000</strong><br>Berlaku untuk 2 orang tua, termasuk akses pertunjukan dan expo pendidikan.</p>
-          <p><strong>VIP — Rp 75.000</strong><br>Berlaku untuk 2 orang tua, termasuk akses VIP pertunjukan dan expo pendidikan.</p>
+        <div class="ticket-event-box" style="margin-bottom: 0;">
+          <div class="ticket-event-label lys-sans" style="color: #e6e1cf; margin-bottom: 10px;">Ketentuan Hak &amp; Opsi Tiket</div>
+          <div class="ticket-event-row">
+            <span class="ticket-event-label lys-sans">Hak Siswa Hadir</span>
+            <span class="ticket-event-val lys-sans">1 Tiket Siswa + 2 Ortu Reguler (<strong>Gratis</strong>)</span>
+          </div>
+          <div class="ticket-event-row">
+            <span class="ticket-event-label lys-sans">Upgrade Ortu ke VIP</span>
+            <span class="ticket-event-val lys-sans">+ Rp {{ number_format($prices['upgrade_vip'], 0, ',', '.') }} / tiket</span>
+          </div>
+          <div class="ticket-event-row">
+            <span class="ticket-event-label lys-sans">Tambah Tiket Reguler</span>
+            <span class="ticket-event-val lys-sans">Rp {{ number_format($prices['reguler'], 0, ',', '.') }} / tiket</span>
+          </div>
+          <div class="ticket-event-row">
+            <span class="ticket-event-label lys-sans">Tambah Tiket VIP</span>
+            <span class="ticket-event-val lys-sans">Rp {{ number_format($prices['vip'], 0, ',', '.') }} / tiket</span>
+          </div>
         </div>
-
       </div>
 
       <div class="ticket-panel">
-        <h2 class="ticket-panel-title">Formulir Pemesanan</h2>
+        <h2 class="ticket-panel-title">Formulir Konfirmasi Kehadiran</h2>
 
         @if ($errors->any())
           <div class="ticket-error-box lys-sans">
@@ -134,31 +148,53 @@
             </div>
           </div>
 
+          <div class="ticket-event-box lys-sans" data-family-quota-notice hidden style="padding: 14px 16px; margin-bottom: 18px; font-size: 13px; line-height: 1.5; color: #e6e1cf;">
+            Kuota <strong>2 Tiket Orang Tua gratis</strong> untuk keluarga ini sudah tercatat pada konfirmasi siswa sebelumnya. Siswa ini tetap mendapat <strong>1 Tiket Siswa gratis</strong>, dan Anda masih dapat menambah tiket tambahan di bawah.
+          </div>
+
+          <div class="form-field" data-upgrade-field>
+            <label for="upgrade_vip_qty" class="lys-sans">Pindah / Upgrade Tiket Orang Tua (Awalnya 2 Reguler Gratis)</label>
+            <select id="upgrade_vip_qty" name="upgrade_vip_qty" class="form-input" data-upgrade-select>
+              <option value="0" @selected((int) old('upgrade_vip_qty', 0) === 0)>Tetap 2 Tiket Ortu Reguler (Gratis — Rp 0)</option>
+              <option value="1" @selected((int) old('upgrade_vip_qty', 0) === 1)>1 Reguler + 1 Pindah ke VIP (+Rp {{ number_format($prices['upgrade_vip'], 0, ',', '.') }})</option>
+              <option value="2" @selected((int) old('upgrade_vip_qty', 0) === 2)>2 Pindah ke VIP Semua (+Rp {{ number_format($prices['upgrade_vip'] * 2, 0, ',', '.') }})</option>
+            </select>
+          </div>
+
           <div class="form-row-2">
             <div class="form-field">
-              <label for="category" class="lys-sans">Kategori Tiket</label>
-              <select id="category" name="category" class="form-input" data-category-select>
-                @foreach ($categories as $key => $cat)
-                  <option value="{{ $key }}" data-price="{{ $cat['price'] }}" @selected(old('category', 'Reguler') === $key)>
-                    {{ $cat['label'] }} — Rp {{ number_format($cat['price'], 0, ',', '.') }}
-                  </option>
-                @endforeach
-              </select>
+              <label for="extra_reguler_qty" class="lys-sans">Tambah Reguler (Rp {{ number_format($prices['reguler'], 0, ',', '.') }})</label>
+              <input id="extra_reguler_qty" type="number" name="extra_reguler_qty" min="0" max="20" value="{{ old('extra_reguler_qty', 0) }}" class="form-input" data-extra-reguler>
             </div>
 
             <div class="form-field">
-              <label for="quantity" class="lys-sans">Jumlah Tiket</label>
-              <input id="quantity" type="number" name="quantity" min="1" max="20" value="{{ old('quantity', 1) }}" class="form-input" data-quantity-input required>
+              <label for="extra_vip_qty" class="lys-sans">Tambah VIP (Rp {{ number_format($prices['vip'], 0, ',', '.') }})</label>
+              <input id="extra_vip_qty" type="number" name="extra_vip_qty" min="0" max="20" value="{{ old('extra_vip_qty', 0) }}" class="form-input" data-extra-vip>
+            </div>
+          </div>
+
+          <div class="ticket-breakdown lys-sans" data-breakdown-box>
+            <div class="ticket-breakdown-row">
+              <span>Tiket Siswa</span>
+              <strong data-summary-student>1 tiket (Gratis)</strong>
+            </div>
+            <div class="ticket-breakdown-row">
+              <span>Tiket Orang Tua</span>
+              <strong data-summary-parent>2 Reguler (Gratis)</strong>
+            </div>
+            <div class="ticket-breakdown-row" data-summary-extra-row hidden>
+              <span>Tiket Tambahan</span>
+              <strong data-summary-extra>-</strong>
             </div>
           </div>
 
           <div class="ticket-summary">
-            <span class="ticket-summary-label lys-sans">Estimasi Total</span>
-            <span class="ticket-summary-total" data-total-display>Rp 75.000</span>
+            <span class="ticket-summary-label lys-sans">Estimasi Biaya</span>
+            <span class="ticket-summary-total" data-total-display>Gratis (Rp 0)</span>
           </div>
 
           <button type="submit" class="lys-btn lys-sans">
-            <span>Pesan Tiket Sekarang</span>
+            <span>Kirim Konfirmasi Kehadiran</span>
             <span aria-hidden="true">→</span>
           </button>
         </form>
@@ -169,9 +205,10 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    const select = document.querySelector('[data-category-select]');
-    const qtyInput = document.querySelector('[data-quantity-input]');
-    const totalDisplay = document.querySelector('[data-total-display]');
+    const PRICE_REGULER = {{ $prices['reguler'] }};
+    const PRICE_VIP = {{ $prices['vip'] }};
+    const PRICE_UPGRADE = {{ $prices['upgrade_vip'] }};
+
     const levelSelect = document.querySelector('[data-student-level]');
     const classSelect = document.querySelector('[data-student-class]');
     const groupSelect = document.querySelector('[data-student-group]');
@@ -183,6 +220,20 @@
       buyer_email: document.querySelector('#buyer_email'),
       buyer_phone: document.querySelector('#buyer_phone'),
     };
+
+    const upgradeField = document.querySelector('[data-upgrade-field]');
+    const familyQuotaNotice = document.querySelector('[data-family-quota-notice]');
+    const upgradeSelect = document.querySelector('[data-upgrade-select]');
+    const extraRegulerInput = document.querySelector('[data-extra-reguler]');
+    const extraVipInput = document.querySelector('[data-extra-vip]');
+
+    let parentQuotaClaimed = false;
+
+    const summaryStudent = document.querySelector('[data-summary-student]');
+    const summaryParent = document.querySelector('[data-summary-parent]');
+    const summaryExtraRow = document.querySelector('[data-summary-extra-row]');
+    const summaryExtra = document.querySelector('[data-summary-extra]');
+    const totalDisplay = document.querySelector('[data-total-display]');
 
     const resetOptions = (element, label) => {
       element.replaceChildren(new Option(label, ''));
@@ -202,14 +253,15 @@
       element.disabled = false;
     };
 
-    const loadStudentLevels = () => loadOptions(levelSelect, 'Pilih jenjang', {});
-    loadStudentLevels();
+    loadOptions(levelSelect, 'Pilih jenjang', {});
 
     levelSelect.addEventListener('change', () => {
       resetOptions(classSelect, 'Pilih kelas');
       resetOptions(groupSelect, 'Pilih rombel');
       resetOptions(studentSelect, 'Pilih nama siswa');
       studentId.value = '';
+      parentQuotaClaimed = false;
+      updateSummary();
       if (levelSelect.value) loadOptions(classSelect, 'Pilih kelas', { jenjang: levelSelect.value });
     });
 
@@ -217,12 +269,16 @@
       resetOptions(groupSelect, 'Pilih rombel');
       resetOptions(studentSelect, 'Pilih nama siswa');
       studentId.value = '';
+      parentQuotaClaimed = false;
+      updateSummary();
       if (classSelect.value) loadOptions(groupSelect, 'Pilih rombel', { jenjang: levelSelect.value, kelas: classSelect.value });
     });
 
     groupSelect.addEventListener('change', () => {
       resetOptions(studentSelect, 'Pilih nama siswa');
       studentId.value = '';
+      parentQuotaClaimed = false;
+      updateSummary();
       if (groupSelect.value) loadOptions(studentSelect, 'Pilih nama siswa', { jenjang: levelSelect.value, kelas: classSelect.value, rombel: groupSelect.value, q: '' });
     });
 
@@ -236,20 +292,57 @@
       studentFields.parent_two.value = student.nama_orang_tua_2 || '';
       studentFields.buyer_email.value = student.email || '';
       studentFields.buyer_phone.value = student.whatsapp || '';
+      parentQuotaClaimed = Boolean(student.parent_quota_claimed);
+      if (parentQuotaClaimed) {
+        upgradeSelect.value = '0';
+      }
+      updateSummary();
     });
 
-    const updateTotal = () => {
-      const opt = select.options[select.selectedIndex];
-      const price = Number(opt?.dataset.price || 0);
-      const qty = Math.max(1, Math.min(20, Number(qtyInput.value || 1)));
-      const total = price * qty;
-      totalDisplay.textContent = 'Rp ' + total.toLocaleString('id-ID');
+    const updateSummary = () => {
+      familyQuotaNotice.hidden = !parentQuotaClaimed;
+      upgradeField.hidden = parentQuotaClaimed;
 
+      const upgradeQty = parentQuotaClaimed ? 0 : Math.max(0, Math.min(2, Number(upgradeSelect.value || 0)));
+      const extraReg = Math.max(0, Math.min(20, Number(extraRegulerInput.value || 0)));
+      const extraVip = Math.max(0, Math.min(20, Number(extraVipInput.value || 0)));
+
+      summaryStudent.textContent = '1 tiket (Gratis)';
+
+      if (parentQuotaClaimed) {
+        summaryParent.textContent = '0 tiket (Kuota keluarga sudah terpakai)';
+      } else {
+        const parentReg = 2 - upgradeQty;
+        const parentParts = [];
+        if (parentReg > 0) parentParts.push(`${parentReg} Reguler (Gratis)`);
+        if (upgradeQty > 0) parentParts.push(`${upgradeQty} Upgrade VIP`);
+        summaryParent.textContent = parentParts.join(' + ');
+      }
+
+      const extraParts = [];
+      if (extraReg > 0) extraParts.push(`${extraReg} Reguler`);
+      if (extraVip > 0) extraParts.push(`${extraVip} VIP`);
+
+      if (extraParts.length > 0) {
+        summaryExtraRow.hidden = false;
+        summaryExtra.textContent = extraParts.join(', ');
+      } else {
+        summaryExtraRow.hidden = true;
+        summaryExtra.textContent = '-';
+      }
+
+      const total = (upgradeQty * PRICE_UPGRADE) + (extraReg * PRICE_REGULER) + (extraVip * PRICE_VIP);
+      totalDisplay.textContent = total === 0
+        ? 'Gratis (Rp 0)'
+        : 'Rp ' + total.toLocaleString('id-ID');
     };
 
-    select.addEventListener('change', updateTotal);
-    qtyInput.addEventListener('input', updateTotal);
-    updateTotal();
+    upgradeSelect.addEventListener('change', updateSummary);
+    extraRegulerInput.addEventListener('input', updateSummary);
+    extraRegulerInput.addEventListener('change', updateSummary);
+    extraVipInput.addEventListener('input', updateSummary);
+    extraVipInput.addEventListener('change', updateSummary);
+    updateSummary();
   });
 </script>
 </body>

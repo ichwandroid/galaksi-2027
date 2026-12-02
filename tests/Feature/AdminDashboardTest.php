@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\SchoolStudent;
 use App\Models\Sponsor;
 use App\Models\Tenant;
 use App\Models\TicketOrder;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
@@ -114,6 +116,32 @@ class AdminDashboardTest extends TestCase
         ])->assertRedirect();
 
         $this->get('/')->assertOk();
+    }
+
+    public function test_admin_can_download_template_and_import_students_with_no_kk(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+
+        $templateResponse = $this->get('/admin/siswa/template')->assertOk();
+        $this->assertStringContainsString('no_kk', $templateResponse->streamedContent());
+
+        $csv = implode("\n", [
+            'jenjang,kelas,rombel,nama_lengkap,no_kk,nama_orang_tua_1,nama_orang_tua_2,email,whatsapp',
+            'SD,4,A,Budi Santoso,3573010101010099,Ayah Budi,Ibu Budi,budi@example.com,081234567890',
+        ]);
+
+        $file = UploadedFile::fake()->createWithContent('roster.csv', $csv);
+
+        $this->post('/admin/siswa/import', ['roster' => $file])
+            ->assertRedirect('/admin/siswa');
+
+        $student = SchoolStudent::query()->where('nama_lengkap', 'Budi Santoso')->firstOrFail();
+        $this->assertSame('3573010101010099', $student->no_kk);
+
+        $this->get('/admin/siswa')
+            ->assertOk()
+            ->assertSee('3573010101010099');
     }
 
     public function test_admin_can_logout(): void

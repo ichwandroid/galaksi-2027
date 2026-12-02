@@ -6,15 +6,15 @@
 @section('content')
   <div class="kpi-grid">
     <div class="kpi-card">
-      <div class="kpi-label">Total Tiket Aktif</div>
+      <div class="kpi-label">Konfirmasi &amp; Tiket Aktif</div>
       <div class="kpi-value">{{ number_format($ticketStats['total_tickets']) }}</div>
-      <div class="kpi-meta">{{ $ticketStats['confirmed_tickets'] }} terkonfirmasi · {{ $ticketStats['pending_orders'] }} pesanan pending</div>
+      <div class="kpi-meta">{{ $ticketStats['total_orders'] }} siswa · {{ $ticketStats['confirmed_tickets'] }} tiket terkonfirmasi · {{ $ticketStats['pending_orders'] }} pending</div>
     </div>
 
     <div class="kpi-card">
-      <div class="kpi-label">Pendapatan Tiket</div>
+      <div class="kpi-label">Pendapatan Upgrade &amp; Tambahan</div>
       <div class="kpi-value">Rp {{ number_format($ticketStats['revenue'], 0, ',', '.') }}</div>
-      <div class="kpi-meta">Dari {{ $ticketStats['total_orders'] }} total pesanan</div>
+      <div class="kpi-meta">Dari {{ $ticketStats['total_orders'] }} konfirmasi</div>
     </div>
 
     <div class="kpi-card">
@@ -33,7 +33,7 @@
   <div class="dashboard-grid">
     <div class="panel-card">
       <div class="panel-header">
-        <h2 class="panel-title">Pesanan Tiket Terbaru</h2>
+        <h2 class="panel-title">Konfirmasi Kehadiran Terbaru</h2>
         <a href="{{ route('admin.tickets.index') }}" class="btn btn-outline btn-sm">Kelola Semua</a>
       </div>
       <div class="table-wrap">
@@ -41,7 +41,7 @@
           <thead>
             <tr>
               <th>Kode</th>
-              <th>Pembeli</th>
+              <th>Siswa</th>
               <th>Kategori</th>
               <th>Jumlah</th>
               <th>Status</th>
@@ -84,7 +84,7 @@
         </div>
         <div class="panel-body">
           @php $maxCat = max(1, (int) collect($ticketByCategory)->max()); @endphp
-          @foreach (['Regular', 'VIP'] as $cat)
+          @foreach (['Reguler', 'VIP'] as $cat)
             @php $qty = (int) ($ticketByCategory[$cat] ?? 0); @endphp
             <div class="bar-row">
               <div class="bar-label-row">

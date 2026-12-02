@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bukti Pemesanan {{ $order->order_code }} — GALAKSI {{ $setting->event_year }}</title>
+  <title>Bukti Konfirmasi {{ $order->order_code }} — GALAKSI {{ $setting->event_year }}</title>
   <link rel="icon" type="image/png" href="{{ asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png') }}">
   <link rel="apple-touch-icon" href="{{ asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,7 +36,7 @@
 
     <div class="receipt-card">
       <div class="ticket-eyebrow-row">
-        <span class="ticket-eyebrow lys-sans">Pemesanan Tercatat</span>
+        <span class="ticket-eyebrow lys-sans">Konfirmasi Kehadiran Tercatat</span>
         <span class="ticket-eyebrow-rule"></span>
       </div>
 
@@ -46,13 +46,19 @@
 
       <div class="receipt-code-box">
         <div>
-          <div class="ticket-event-label lys-sans" style="margin-bottom: 4px;">Kode Pemesanan</div>
+          <div class="ticket-event-label lys-sans" style="margin-bottom: 4px;">Kode Konfirmasi</div>
           <div class="receipt-code lys-sans">{{ $order->order_code }}</div>
         </div>
         <span class="receipt-status lys-sans">
-          {{ $order->status === 'confirmed' ? 'Terkonfirmasi' : ($order->status === 'cancelled' ? 'Dibatalkan' : 'Menunggu Konfirmasi') }}
+          {{ $order->status === 'confirmed' ? 'Terkonfirmasi' : ($order->status === 'cancelled' ? 'Dibatalkan' : 'Menunggu Verifikasi') }}
         </span>
       </div>
+
+      @php
+        $parentTicketsQty = (int) ($order->parent_tickets_qty ?? 2);
+        $parentVip = $order->is_attending ? min($parentTicketsQty, (int) $order->upgrade_vip_qty) : 0;
+        $parentReguler = $order->is_attending ? max(0, $parentTicketsQty - $parentVip) : 0;
+      @endphp
 
       <div class="ticket-event-box" style="margin-bottom: 0;">
         <div class="ticket-event-row">
@@ -64,12 +70,45 @@
           <span class="ticket-event-val lys-sans">{{ $setting->venue_name }}, {{ $setting->venue_city }}</span>
         </div>
         <div class="ticket-event-row">
-          <span class="ticket-event-label lys-sans">Kategori &amp; Jumlah</span>
-          <span class="ticket-event-val lys-sans">{{ $order->category }} · {{ $order->quantity }} tiket</span>
+          <span class="ticket-event-label lys-sans">Kehadiran Siswa</span>
+          <span class="ticket-event-val lys-sans">{{ $order->is_attending ? 'Hadir' : 'Tidak Hadir' }}</span>
         </div>
+        @if ($order->is_attending)
+          <div class="ticket-event-row">
+            <span class="ticket-event-label lys-sans">Tiket Siswa</span>
+            <span class="ticket-event-val lys-sans">1 tiket (Gratis)</span>
+          </div>
+          <div class="ticket-event-row">
+            <span class="ticket-event-label lys-sans">Tiket Orang Tua</span>
+            <span class="ticket-event-val lys-sans">
+              @if ($parentTicketsQty === 0)
+                0 tiket (Kuota keluarga sudah tercatat)
+              @elseif ($parentReguler > 0 && $parentVip > 0)
+                {{ $parentReguler }} Reguler (Gratis) + {{ $parentVip }} Upgrade VIP
+              @elseif ($parentVip > 0)
+                {{ $parentVip }} Upgrade VIP
+              @else
+                {{ $parentReguler }} Reguler (Gratis)
+              @endif
+            </span>
+          </div>
+          @if ($order->extra_reguler_qty > 0 || $order->extra_vip_qty > 0)
+            <div class="ticket-event-row">
+              <span class="ticket-event-label lys-sans">Tiket Tambahan</span>
+              <span class="ticket-event-val lys-sans">
+                {{ collect([
+                    $order->extra_reguler_qty > 0 ? "{$order->extra_reguler_qty} Reguler" : null,
+                    $order->extra_vip_qty > 0 ? "{$order->extra_vip_qty} VIP" : null,
+                ])->filter()->implode(', ') }}
+              </span>
+            </div>
+          @endif
+        @endif
         <div class="ticket-event-row">
           <span class="ticket-event-label lys-sans">Total Pembayaran</span>
-          <span class="ticket-event-val lys-sans" style="font-weight: 700;">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</span>
+          <span class="ticket-event-val lys-sans" style="font-weight: 700;">
+            {{ $order->total_amount === 0 ? 'Gratis (Rp 0)' : 'Rp '.number_format($order->total_amount, 0, ',', '.') }}
+          </span>
         </div>
         <div class="ticket-event-row">
           <span class="ticket-event-label lys-sans">Kontak</span>
@@ -78,11 +117,15 @@
       </div>
 
       <p class="ticket-lead lys-sans" style="font-size: 13px; margin: 18px 0 0;">
-        Simpan kode pemesanan Anda. Tim panitia akan melakukan konfirmasi dan verifikasi melalui WhatsApp atau email terdaftar.
+        @if ($order->total_amount > 0)
+          Simpan kode konfirmasi Anda. Tim panitia akan mengirimkan informasi pembayaran dan verifikasi melalui WhatsApp atau email terdaftar.
+        @else
+          Simpan kode konfirmasi Anda sebagai bukti kehadiran siswa dan orang tua pada hari acara.
+        @endif
       </p>
 
       <div class="receipt-actions">
-        <a href="{{ route('tickets.create') }}" class="lys-btn lys-btn-ghost lys-sans">Pesan Tiket Lagi</a>
+        <a href="{{ route('tickets.create') }}" class="lys-btn lys-btn-ghost lys-sans">Konfirmasi Siswa Lain</a>
         <a href="{{ route('home') }}" class="lys-btn lys-sans">Kembali ke Beranda</a>
       </div>
     </div>

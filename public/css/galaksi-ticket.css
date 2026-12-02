@@ -333,6 +333,15 @@ select.form-input option {
   gap: 16px;
 }
 
+.form-row-2 .form-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-row-2 .form-input {
+  margin-top: auto;
+}
+
 .ticket-summary {
   margin: 22px 0 24px;
   padding: 16px 18px;
@@ -573,4 +582,53 @@ select.form-input option {
 .bank-copy-btn:hover {
   border-color: #ffffff;
   color: #ffffff;
+}
+
+.attendance-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.attendance-option {
+  display: block;
+}
+
+.sr-only-radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ticket-breakdown {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(182, 176, 149, 0.18);
+  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ticket-breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(182, 176, 149, 0.8);
+}
+
+.ticket-breakdown-row[hidden] {
+  display: none;
+}
+
+.ticket-breakdown-row strong {
+  color: #e6e1cf;
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .attendance-grid {
+    grid-template-columns: 1fr;
+  }
 }

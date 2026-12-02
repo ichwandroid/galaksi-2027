@@ -18,6 +18,10 @@ class SchoolStudentController extends Controller
         'jenjang', 'kelas', 'rombel', 'nama_lengkap', 'nama_orang_tua_1', 'nama_orang_tua_2', 'email', 'whatsapp',
     ];
 
+    private const TEMPLATE_COLUMNS = [
+        'jenjang', 'kelas', 'rombel', 'nama_lengkap', 'no_kk', 'nama_orang_tua_1', 'nama_orang_tua_2', 'email', 'whatsapp',
+    ];
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
@@ -27,6 +31,7 @@ class SchoolStudentController extends Controller
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($subQuery) use ($search): void {
                     $subQuery->where('nama_lengkap', 'like', "%{$search}%")
+                        ->orWhere('no_kk', 'like', "%{$search}%")
                         ->orWhere('nama_orang_tua_1', 'like', "%{$search}%")
                         ->orWhere('nama_orang_tua_2', 'like', "%{$search}%");
                 });
@@ -52,8 +57,8 @@ class SchoolStudentController extends Controller
     {
         return response()->streamDownload(function (): void {
             $handle = fopen('php://output', 'wb');
-            fputcsv($handle, self::REQUIRED_COLUMNS);
-            fputcsv($handle, ['', '', '', '', '', '', '', '']);
+            fputcsv($handle, self::TEMPLATE_COLUMNS);
+            fputcsv($handle, array_fill(0, count(self::TEMPLATE_COLUMNS), ''));
             fclose($handle);
         }, 'template-roster-siswa.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -100,6 +105,7 @@ class SchoolStudentController extends Controller
                     'kelas' => ['required', 'string', 'max:80'],
                     'rombel' => ['required', 'string', 'max:80'],
                     'nama_lengkap' => ['required', 'string', 'max:255'],
+                    'no_kk' => ['nullable', 'string', 'max:32'],
                     'nama_orang_tua_1' => ['required', 'string', 'max:255'],
                     'nama_orang_tua_2' => ['required', 'string', 'max:255'],
                     'email' => ['nullable', 'email', 'max:255'],
@@ -123,7 +129,7 @@ class SchoolStudentController extends Controller
                 foreach ($rows as $row) {
                     SchoolStudent::query()->updateOrCreate(
                         array_intersect_key($row, array_flip(['jenjang', 'kelas', 'rombel', 'nama_lengkap'])),
-                        array_intersect_key($row, array_flip(['nama_orang_tua_1', 'nama_orang_tua_2', 'email', 'whatsapp'])),
+                        array_intersect_key($row, array_flip(['no_kk', 'nama_orang_tua_1', 'nama_orang_tua_2', 'email', 'whatsapp'])),
                     );
                 }
             });

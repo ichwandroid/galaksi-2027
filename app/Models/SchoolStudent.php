@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
     'kelas',
     'rombel',
     'nama_lengkap',
+    'no_kk',
     'nama_orang_tua_1',
     'nama_orang_tua_2',
     'email',
