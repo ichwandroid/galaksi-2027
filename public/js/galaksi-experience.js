@@ -254,15 +254,20 @@ void main() {
     return program;
   }
 
+  function isMobileDevice() {
+    return window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+  }
+
   function initMeshDriftBackground(canvas) {
     if (!canvas) return;
+    const bgWrap = canvas.closest(".galaksi-bg-wrap");
     const gl = canvas.getContext("webgl", {
       alpha: false,
       antialias: false,
       depth: false,
       stencil: false,
       preserveDrawingBuffer: false,
-      powerPreference: "high-performance",
+      powerPreference: isMobileDevice() ? "low-power" : "high-performance",
     });
     if (!gl) return;
 
@@ -296,7 +301,8 @@ void main() {
 
     const syncSize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const maxDpr = isMobileDevice() ? 0.75 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const w = Math.max(1, Math.round(rect.width * dpr));
       const h = Math.max(1, Math.round(rect.height * dpr));
       if (canvas.width !== w || canvas.height !== h) {
@@ -339,8 +345,10 @@ void main() {
     let lastTs = null;
     let elapsed = 0;
 
+    const isBgHidden = () => Boolean(bgWrap && bgWrap.classList.contains("is-hidden"));
+
     const renderFrame = (ts) => {
-      if (document.hidden) {
+      if (document.hidden || isBgHidden()) {
         rafId = null;
         lastTs = null;
         return;
@@ -363,11 +371,17 @@ void main() {
     };
 
     const startLoop = () => {
-      if (rafId === null && !document.hidden) {
+      if (rafId === null && !document.hidden && !isBgHidden()) {
         lastTs = null;
         rafId = window.requestAnimationFrame(renderFrame);
       }
     };
+    if (bgWrap) {
+      const mo = new MutationObserver(() => {
+        if (!isBgHidden()) startLoop();
+      });
+      mo.observe(bgWrap, { attributes: true, attributeFilter: ["class"] });
+    }
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         if (rafId !== null) window.cancelAnimationFrame(rafId);
@@ -1066,7 +1080,7 @@ void main() {
     };
 
     const initGL = () => {
-      gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
+      gl = canvas.getContext("webgl", { alpha: true, antialias: !isMobileDevice(), premultipliedAlpha: true });
       if (!gl) return false;
       prog = createProgram(gl, EMBLEM_VERT, EMBLEM_FRAG);
       if (!prog) return false;
@@ -1116,7 +1130,7 @@ void main() {
       const sr = stage.getBoundingClientRect();
       W = Math.max(1, sr.width);
       H = Math.max(1, sr.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, isMobileDevice() ? 1.25 : 2);
       const cw = Math.round(W * dpr);
       const ch = Math.round(H * dpr);
       if (canvas.width !== cw || canvas.height !== ch) {
@@ -1273,7 +1287,7 @@ void main() {
           }
         } else {
           s.transform = "translateY(" + ((1 - q) * 34 * dir).toFixed(1) + "px)";
-          s.filter = q > 0.995 ? "" : "blur(" + ((1 - q) * 8).toFixed(1) + "px)";
+          s.filter = (q > 0.995 || isMobileDevice()) ? "" : "blur(" + ((1 - q) * 8).toFixed(1) + "px)";
         }
       }
     };

@@ -109,6 +109,12 @@ body {
   mix-blend-mode: screen;
 }
 
+@media (max-width: 768px), (pointer: coarse) {
+  .lys-grain {
+    display: none;
+  }
+}
+
 /* Section entrance layer (smooth fade-in + slide-up matching Framer Motion curve) */
 .lys-scene-panel {
   pointer-events: none;
