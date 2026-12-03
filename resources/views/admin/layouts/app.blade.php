@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>@yield('title', 'Admin Dashboard') — GALAKSI 2027</title>
-  <link rel="icon" type="image/png" href="{{ asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png') }}">
+  <link rel="icon" type="image/png" href="{{ asset('assets/aistudio/logo galaktus.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap">
@@ -24,7 +24,7 @@
 
   <aside class="admin-sidebar" data-admin-sidebar>
     <div class="sidebar-brand">
-      <img src="{{ asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png') }}" alt="GALAKSI 2027" class="sidebar-brand-logo">
+      <img src="{{ asset('assets/aistudio/logo galaktus.png') }}" alt="GALAKSI 2027" class="sidebar-brand-logo">
       <div>
         <div class="sidebar-brand-title">GALAKSI 2027</div>
         <div class="sidebar-brand-sub">Admin Panel</div>

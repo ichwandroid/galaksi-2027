@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ $title ?? 'GALAKSI 2027 — Sekolah Alam Anak Saleh' }}</title>
-  <link rel="icon" type="image/png" href="{{ asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png') }}">
-  <link rel="apple-touch-icon" href="{{ asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png') }}">
+  <link rel="icon" type="image/png" href="{{ asset('assets/aistudio/logo galaktus.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('assets/aistudio/logo galaktus.png') }}">
   <meta name="description" content="{{ $metaDescription ?? 'Gelaran Aktualisasi Talenta Seni dan Prestasi Sekolah Alam Anak Saleh — Sabtu, 16 Januari 2027 di Graha Cakrawala Universitas Negeri Malang.' }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
   $ticketHref = $ticketFormUrl ?? '#form-tiket';
   $tenantHref = $tenantUrl ?? '#info-tenant';
   $sponsorHref = $sponsorUrl ?? '#info-sponsor';
-  $emblemSrc = $emblemSrc ?? asset('assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png');
+  $emblemSrc = $emblemSrc ?? asset('assets/aistudio/logo galaktus.png');
   $saansLogoSrc = $saansLogoSrc ?? asset('assets/aistudio/7b00066b-1521-4140-86aa-1cafbd042cf7_aff1575e.png');
 
   $socials = collect($socialLinks ?? [
@@ -33,7 +33,18 @@
       ['text' => 'Sekarang', 'small' => false],
   ];
 
-  $navItems = ['Cover', 'Galaksi', 'Jenjang', 'Expo', 'Jadwal', 'Kehadiran', 'Kontak'];
+  $showAttendanceSection = false;
+  $contactSceneIndex = $showAttendanceSection ? 6 : 5;
+
+  $navItems = array_values(array_filter([
+      'Cover',
+      'Galaksi',
+      'Jenjang',
+      'Expo',
+      'Jadwal',
+      $showAttendanceSection ? 'Kehadiran' : null,
+      'Kontak',
+  ]));
 @endphp
 
 <div class="galaksi-shell">
@@ -46,6 +57,7 @@
       id="galaksi-specimen-root"
       class="galaksi-root"
       data-emblem-src="{{ $emblemSrc }}"
+      data-hide-attendance="{{ $showAttendanceSection ? '0' : '1' }}"
       aria-label="GALAKSI 2027 — Sekolah Alam Anak Saleh"
     >
       <div class="lys-stage">
@@ -202,7 +214,7 @@
         </div>
 
         {{-- ================================ 5 · tiket =============================== --}}
-        <div class="lys-scene-panel lys-display" data-scene-panel="5">
+        <div class="lys-scene-panel lys-display" data-scene-panel="5" @unless ($showAttendanceSection) hidden @endunless>
           <div class="lys-bloom">
             @foreach ($taglineLines as $i => $t)
               <div
@@ -238,91 +250,60 @@
         </div>
 
         {{-- ============================== 6 · kontak =============================== --}}
-        <div class="lys-scene-panel lys-display" data-scene-panel="6">
+        <div class="lys-scene-panel lys-display" data-scene-panel="{{ $contactSceneIndex }}">
           <div class="lys-fin">
-            {{-- Left: Sosial Media --}}
-            <div class="lys-fin-left">
-              <div class="lys-hidden-init lys-fin-title" data-sc="6" data-fx="clip" data-d="0">
-                Galaksi
+            {{-- Left: Sponsored By & Collaboration Partners --}}
+            <div class="lys-fin-left lys-fin-partners">
+              @php
+                $sponsoredBy = $sponsoredBy ?? [];
+                $collaborationPartners = $collaborationPartners ?? [];
+              @endphp
+
+              <div class="lys-hidden-init lys-fin-partner-group" data-sc="{{ $contactSceneIndex }}" data-fx="rise" data-d="0.15">
+                <div class="lys-sans lys-fin-eyebrow lys-fin-partner-label">Sponsored By</div>
+                <div class="lys-fin-partner-grid">
+                  @forelse ($sponsoredBy as $sponsor)
+                    <div class="lys-fin-partner-item">
+                      @if (!empty($sponsor['logo']))
+                        <img src="{{ $sponsor['logo'] }}" alt="{{ $sponsor['name'] ?? 'Sponsor' }}" class="lys-fin-partner-logo" draggable="false">
+                      @else
+                        <span class="lys-sans">{{ $sponsor['name'] ?? '' }}</span>
+                      @endif
+                    </div>
+                  @empty
+                    <div class="lys-fin-partner-item is-empty">
+                      <span class="lys-sans">Segera Hadir</span>
+                    </div>
+                  @endforelse
+                </div>
               </div>
 
-              <div class="lys-hidden-init lys-social-row" data-sc="6" data-fx="rise" data-d="0.4">
-                @foreach ($socials as $item)
-                  @php
-                    $platform = $item['platform'] ?? 'Social';
-                    $key = strtolower($platform);
-                    $handle = $item['handle'] ?? '';
-                    $href = $item['href'] ?? null;
-                    $isExternalSocial = $href && preg_match('/^https?:\/\//', $href);
-                  @endphp
-
-                  @if ($isExternalSocial)
-                    <a
-                      href="{{ $href }}"
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="{{ $platform }}"
-                      title="{{ $platform }}"
-                      class="lys-social-btn"
-                    >
-                      @if ($key === 'instagram')
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="currentColor" stroke-width="1.65" />
-                          <circle cx="12" cy="12" r="4.4" stroke="currentColor" stroke-width="1.65" />
-                          <circle cx="17.4" cy="6.6" r="1.2" fill="currentColor" />
-                        </svg>
-                      @elseif ($key === 'youtube')
-                        <svg width="26" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <rect x="2" y="4.8" width="20" height="14.4" rx="4.2" stroke="currentColor" stroke-width="1.65" />
-                          <path d="M10.2 9.15L15.6 12L10.2 14.85V9.15Z" fill="currentColor" />
-                        </svg>
+              <div class="lys-hidden-init lys-fin-partner-group" data-sc="{{ $contactSceneIndex }}" data-fx="rise" data-d="0.35">
+                <div class="lys-sans lys-fin-eyebrow lys-fin-partner-label">Collaboration Partners</div>
+                <div class="lys-fin-partner-grid">
+                  @forelse ($collaborationPartners as $partner)
+                    <div class="lys-fin-partner-item">
+                      @if (!empty($partner['logo']))
+                        <img src="{{ $partner['logo'] }}" alt="{{ $partner['name'] ?? 'Partner' }}" class="lys-fin-partner-logo" draggable="false">
                       @else
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3c-1.15 0-2.42-.47-3.24-1.48z" fill="currentColor" />
-                        </svg>
+                        <span class="lys-sans">{{ $partner['name'] ?? '' }}</span>
                       @endif
-                    </a>
-                  @else
-                    <button
-                      type="button"
-                      aria-label="{{ $platform }}"
-                      title="{{ $platform }}"
-                      data-social-platform="{{ $platform }}"
-                      data-social-handle="{{ $handle }}"
-                      class="lys-social-btn"
-                    >
-                      @if ($key === 'instagram')
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="currentColor" stroke-width="1.65" />
-                          <circle cx="12" cy="12" r="4.4" stroke="currentColor" stroke-width="1.65" />
-                          <circle cx="17.4" cy="6.6" r="1.2" fill="currentColor" />
-                        </svg>
-                      @elseif ($key === 'youtube')
-                        <svg width="26" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <rect x="2" y="4.8" width="20" height="14.4" rx="4.2" stroke="currentColor" stroke-width="1.65" />
-                          <path d="M10.2 9.15L15.6 12L10.2 14.85V9.15Z" fill="currentColor" />
-                        </svg>
-                      @else
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3c-1.15 0-2.42-.47-3.24-1.48z" fill="currentColor" />
-                        </svg>
-                      @endif
-                    </button>
-                  @endif
-                @endforeach
-              </div>
-
-              <div class="lys-hidden-init lys-fin-school" data-sc="6" data-fx="fade" data-d="0.6">
-                Sekolah Alam Anak Saleh
+                    </div>
+                  @empty
+                    <div class="lys-fin-partner-item is-empty">
+                      <span class="lys-sans">Segera Hadir</span>
+                    </div>
+                  @endforelse
+                </div>
               </div>
             </div>
 
             {{-- Right: Info Booth Tenant & Info Sponsor --}}
             <div class="lys-fin-right">
-              <div class="lys-hidden-init lys-fin-eyebrow" data-sc="6" data-fx="fade" data-d="0.3">
+              <div class="lys-hidden-init lys-fin-eyebrow" data-sc="{{ $contactSceneIndex }}" data-fx="fade" data-d="0.3">
                 Info Booth &amp; Kemitraan
               </div>
-              <div class="lys-hidden-init lys-fin-sub" data-sc="6" data-fx="clip" data-d="0.35">
+              <div class="lys-hidden-init lys-fin-sub" data-sc="{{ $contactSceneIndex }}" data-fx="clip" data-d="0.35">
                 @php
                   $isExternalTenant = preg_match('/^https?:\/\//', $tenantHref);
                   $isExternalSponsor = preg_match('/^https?:\/\//', $sponsorHref);
@@ -338,7 +319,7 @@
                 >Sponsor</a>
               </div>
 
-              <div class="lys-hidden-init lys-fin-actions-wrap" data-sc="6" data-fx="fade" data-d="0.5">
+              <div class="lys-hidden-init lys-fin-actions-wrap" data-sc="{{ $contactSceneIndex }}" data-fx="fade" data-d="0.5">
                 <div class="lys-fin-actions">
                   <a
                     href="{{ $tenantHref }}"
@@ -364,7 +345,7 @@
             </div>
           </div>
 
-          <div class="lys-sans lys-hidden-init lys-footer" data-sc="6" data-fx="rise" data-d="0.75">
+          <div class="lys-sans lys-hidden-init lys-footer" data-sc="{{ $contactSceneIndex }}" data-fx="rise" data-d="0.75">
             <span>SEKOLAH ALAM ANAK SALEH</span>
             <div class="lys-footer-logo">
               <img

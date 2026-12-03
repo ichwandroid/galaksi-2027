@@ -427,123 +427,148 @@ void main() {
     const imgData = sCtx.getImageData(0, 0, W, H);
     const px = imgData.data;
     const totalPx = W * H;
-    const bg = new Uint8Array(totalPx);
-    const queue = new Int32Array(totalPx);
 
-    const isEdgeWhite = (idx, minThr, satMax) => {
-      const i4 = idx * 4;
-      const a = px[i4 + 3];
-      if (a < 32) return true;
-      const r = px[i4];
-      const g = px[i4 + 1];
-      const b = px[i4 + 2];
-      const mn = Math.min(r, g, b);
-      const mx = Math.max(r, g, b);
-      return mn > minThr && mx - mn < satMax;
-    };
-
-    let head = 0;
-    let tail = 0;
-    const markBg = (idx) => {
-      if (bg[idx]) return;
-      bg[idx] = 1;
-      queue[tail++] = idx;
-    };
-
-    for (let x = 0; x < W; x++) {
-      if (isEdgeWhite(x, 236, 24)) markBg(x);
-      const bot = (H - 1) * W + x;
-      if (isEdgeWhite(bot, 236, 24)) markBg(bot);
+    // Detect if the PNG already has a transparent background (e.g. corner/edge alpha < 240)
+    let transparentEdgeCount = 0;
+    const sampleStep = Math.max(1, Math.floor(Math.min(W, H) / 32));
+    for (let x = 0; x < W; x += sampleStep) {
+      if (px[x * 4 + 3] < 240) transparentEdgeCount++;
+      if (px[((H - 1) * W + x) * 4 + 3] < 240) transparentEdgeCount++;
     }
-    for (let y = 0; y < H; y++) {
-      const left = y * W;
-      const right = left + W - 1;
-      if (isEdgeWhite(left, 236, 24)) markBg(left);
-      if (isEdgeWhite(right, 236, 24)) markBg(right);
+    for (let y = 0; y < H; y += sampleStep) {
+      if (px[(y * W) * 4 + 3] < 240) transparentEdgeCount++;
+      if (px[(y * W + W - 1) * 4 + 3] < 240) transparentEdgeCount++;
     }
-    while (head < tail) {
-      const cur = queue[head++];
-      const cx = cur % W;
-      const cy = (cur - cx) / W;
-      if (cx > 0 && isEdgeWhite(cur - 1, 236, 24)) markBg(cur - 1);
-      if (cx < W - 1 && isEdgeWhite(cur + 1, 236, 24)) markBg(cur + 1);
-      if (cy > 0 && isEdgeWhite(cur - W, 236, 24)) markBg(cur - W);
-      if (cy < H - 1 && isEdgeWhite(cur + W, 236, 24)) markBg(cur + W);
-    }
+    const alreadyTransparent = transparentEdgeCount >= 4;
 
-    const seen = new Uint8Array(totalPx);
-    const compQueue = new Int32Array(totalPx);
-    const isPureNeutralWhite = (idx, thr) => {
-      const i4 = idx * 4;
-      const r = px[i4];
-      const g = px[i4 + 1];
-      const b = px[i4 + 2];
-      return Math.min(r, g, b) >= thr && Math.max(r, g, b) - Math.min(r, g, b) < 18;
-    };
+    if (!alreadyTransparent) {
+      const bg = new Uint8Array(totalPx);
+      const queue = new Int32Array(totalPx);
 
-    for (let y = 0; y < Math.floor(H * 0.34); y++) {
+      const isEdgeWhite = (idx, minThr, satMax) => {
+        const i4 = idx * 4;
+        const a = px[i4 + 3];
+        if (a < 32) return true;
+        const r = px[i4];
+        const g = px[i4 + 1];
+        const b = px[i4 + 2];
+        const mn = Math.min(r, g, b);
+        const mx = Math.max(r, g, b);
+        return mn > minThr && mx - mn < satMax;
+      };
+
+      let head = 0;
+      let tail = 0;
+      const markBg = (idx) => {
+        if (bg[idx]) return;
+        bg[idx] = 1;
+        queue[tail++] = idx;
+      };
+
       for (let x = 0; x < W; x++) {
-        const start = y * W + x;
-        if (bg[start] || seen[start]) continue;
-        if (!isPureNeutralWhite(start, 246)) continue;
-        let cHead = 0;
-        let cTail = 0;
-        seen[start] = 1;
-        compQueue[cTail++] = start;
-        while (cHead < cTail) {
-          const cur = compQueue[cHead++];
-          const cx = cur % W;
-          const cy = (cur - cx) / W;
-          const neighbors = [
-            cx > 0 ? cur - 1 : -1,
-            cx < W - 1 ? cur + 1 : -1,
-            cy > 0 ? cur - W : -1,
-            cy < H - 1 ? cur + W : -1,
-          ];
-          for (let n = 0; n < 4; n++) {
-            const nb = neighbors[n];
-            if (nb >= 0 && !bg[nb] && !seen[nb] && isPureNeutralWhite(nb, 242)) {
-              seen[nb] = 1;
-              compQueue[cTail++] = nb;
+        if (isEdgeWhite(x, 236, 24)) markBg(x);
+        const bot = (H - 1) * W + x;
+        if (isEdgeWhite(bot, 236, 24)) markBg(bot);
+      }
+      for (let y = 0; y < H; y++) {
+        const left = y * W;
+        const right = left + W - 1;
+        if (isEdgeWhite(left, 236, 24)) markBg(left);
+        if (isEdgeWhite(right, 236, 24)) markBg(right);
+      }
+      while (head < tail) {
+        const cur = queue[head++];
+        const cx = cur % W;
+        const cy = (cur - cx) / W;
+        if (cx > 0 && isEdgeWhite(cur - 1, 236, 24)) markBg(cur - 1);
+        if (cx < W - 1 && isEdgeWhite(cur + 1, 236, 24)) markBg(cur + 1);
+        if (cy > 0 && isEdgeWhite(cur - W, 236, 24)) markBg(cur - W);
+        if (cy < H - 1 && isEdgeWhite(cur + W, 236, 24)) markBg(cur + W);
+      }
+
+      const seen = new Uint8Array(totalPx);
+      const compQueue = new Int32Array(totalPx);
+      const isPureNeutralWhite = (idx, thr) => {
+        const i4 = idx * 4;
+        const r = px[i4];
+        const g = px[i4 + 1];
+        const b = px[i4 + 2];
+        return Math.min(r, g, b) >= thr && Math.max(r, g, b) - Math.min(r, g, b) < 18;
+      };
+
+      for (let y = 0; y < Math.floor(H * 0.34); y++) {
+        for (let x = 0; x < W; x++) {
+          const start = y * W + x;
+          if (bg[start] || seen[start]) continue;
+          if (!isPureNeutralWhite(start, 246)) continue;
+          let cHead = 0;
+          let cTail = 0;
+          seen[start] = 1;
+          compQueue[cTail++] = start;
+          while (cHead < cTail) {
+            const cur = compQueue[cHead++];
+            const cx = cur % W;
+            const cy = (cur - cx) / W;
+            const neighbors = [
+              cx > 0 ? cur - 1 : -1,
+              cx < W - 1 ? cur + 1 : -1,
+              cy > 0 ? cur - W : -1,
+              cy < H - 1 ? cur + W : -1,
+            ];
+            for (let n = 0; n < 4; n++) {
+              const nb = neighbors[n];
+              if (nb >= 0 && !bg[nb] && !seen[nb] && isPureNeutralWhite(nb, 242)) {
+                seen[nb] = 1;
+                compQueue[cTail++] = nb;
+              }
+            }
+          }
+          if (cTail >= 140) {
+            for (let k = 0; k < cTail; k++) bg[compQueue[k]] = 1;
+          }
+        }
+      }
+
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const idx = y * W + x;
+          const i4 = idx * 4;
+          if (bg[idx]) {
+            px[i4 + 3] = 0;
+            continue;
+          }
+          let bgNeighbors = 0;
+          if (x > 0 && bg[idx - 1]) bgNeighbors++;
+          if (x < W - 1 && bg[idx + 1]) bgNeighbors++;
+          if (y > 0 && bg[idx - W]) bgNeighbors++;
+          if (y < H - 1 && bg[idx + W]) bgNeighbors++;
+          if (bgNeighbors > 0) {
+            const r = px[i4];
+            const g = px[i4 + 1];
+            const b = px[i4 + 2];
+            const lum = (r + g + b) / 3;
+            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+            if (lum > 185 && sat < 35) {
+              const factor = Math.max(0.25, 1 - (lum - 185) / 85);
+              px[i4 + 3] = Math.round(255 * factor);
+              px[i4] = Math.round(r * 0.78);
+              px[i4 + 1] = Math.round(g * 0.66);
+              px[i4 + 2] = Math.round(b * 0.42);
             }
           }
         }
-        if (cTail >= 140) {
-          for (let k = 0; k < cTail; k++) bg[compQueue[k]] = 1;
-        }
       }
+      sCtx.putImageData(imgData, 0, 0);
     }
 
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const idx = y * W + x;
-        const i4 = idx * 4;
-        if (bg[idx]) {
-          px[i4 + 3] = 0;
-          continue;
-        }
-        let bgNeighbors = 0;
-        if (x > 0 && bg[idx - 1]) bgNeighbors++;
-        if (x < W - 1 && bg[idx + 1]) bgNeighbors++;
-        if (y > 0 && bg[idx - W]) bgNeighbors++;
-        if (y < H - 1 && bg[idx + W]) bgNeighbors++;
-        if (bgNeighbors > 0) {
-          const r = px[i4];
-          const g = px[i4 + 1];
-          const b = px[i4 + 2];
-          const lum = (r + g + b) / 3;
-          const sat = Math.max(r, g, b) - Math.min(r, g, b);
-          if (lum > 185 && sat < 35) {
-            const factor = Math.max(0.25, 1 - (lum - 185) / 85);
-            px[i4 + 3] = Math.round(255 * factor);
-            px[i4] = Math.round(r * 0.78);
-            px[i4 + 1] = Math.round(g * 0.66);
-            px[i4 + 2] = Math.round(b * 0.42);
-          }
-        }
-      }
-    }
-    sCtx.putImageData(imgData, 0, 0);
+    const fitRect = (size) => {
+      const pad = size * 0.02;
+      const avail = size - pad * 2;
+      const scale = Math.min(avail / W, avail / H);
+      const dw = W * scale;
+      const dh = H * scale;
+      return [(size - dw) / 2, (size - dh) / 2, dw, dh];
+    };
 
     const TEX_SIZE = 1024;
     const texCanvas = document.createElement("canvas");
@@ -553,7 +578,7 @@ void main() {
     tCtx.imageSmoothingEnabled = true;
     tCtx.imageSmoothingQuality = "high";
     tCtx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
-    tCtx.drawImage(srcCanvas, 0, 0, TEX_SIZE, TEX_SIZE);
+    tCtx.drawImage(srcCanvas, ...fitRect(TEX_SIZE));
 
     const R_SIZE = 256;
     const reliefCanvas = document.createElement("canvas");
@@ -562,7 +587,7 @@ void main() {
     const rCtx = reliefCanvas.getContext("2d");
     rCtx.imageSmoothingEnabled = true;
     rCtx.imageSmoothingQuality = "high";
-    rCtx.drawImage(srcCanvas, 0, 0, R_SIZE, R_SIZE);
+    rCtx.drawImage(srcCanvas, ...fitRect(R_SIZE));
     const rData = rCtx.getImageData(0, 0, R_SIZE, R_SIZE);
     const rp = rData.data;
 
@@ -701,7 +726,7 @@ void main() {
     { size: 0.46, ox: 0, oy: 0.64 },
   ];
 
-  const SCENES = KEYS.length;
+  let SCENES = KEYS.length;
   const HOLD = 0.34;
 
   const keyAt = (coord, tall) => {
@@ -831,9 +856,9 @@ void main() {
   if (isFront) {
     if (tex.a < 0.06 || !gl_FrontFacing) discard;
   } else if (isBack) {
-    if (tex.a < 0.42 || !gl_FrontFacing) discard;
+    if (tex.a < 0.30 || !gl_FrontFacing) discard;
   } else {
-    if (tex.a < 0.48) discard;
+    if (tex.a < 0.28) discard;
   }
 
   vec3 viewDir = normalize(u_eye - v_w);
@@ -890,12 +915,18 @@ void main() {
 
   function initGalaksiSpecimen(root) {
     if (!root) return;
+    if (root.dataset.hideAttendance === "1" && KEYS.length > 6) {
+      KEYS.splice(5, 1);
+      KEYS_TALL.splice(5, 1);
+      SCENES = KEYS.length;
+      root.style.height = "calc(100svh * 7)";
+    }
     const stage = root.querySelector(".lys-stage");
     const canvas = root.querySelector(".lys-gl-canvas");
     const glow = root.querySelector(".lys-glow");
     if (!stage || !canvas || !glow) return;
 
-    const imageSrc = root.dataset.emblemSrc || "/assets/aistudio/logo_GALAKSI_NEW_c6e4942a.png";
+    const imageSrc = root.dataset.emblemSrc || "/assets/aistudio/logo galaktus.png";
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = mq.matches;
     mq.addEventListener("change", () => {
@@ -903,7 +934,7 @@ void main() {
     });
 
     const bgWrap = document.querySelector(".galaksi-bg-wrap");
-    const scenePanels = Array.from(stage.querySelectorAll("[data-scene-panel]"));
+    const scenePanels = Array.from(stage.querySelectorAll("[data-scene-panel]")).filter((p) => !p.hasAttribute("hidden"));
     const navButtons = Array.from(stage.querySelectorAll(".lys-nav button[data-jump]"));
 
     const setActiveScene = (idx) => {
@@ -1142,7 +1173,9 @@ void main() {
     ro.observe(stage);
     measure();
 
-    const items = Array.from(stage.querySelectorAll("[data-sc]")).map((el) => ({
+    const items = Array.from(stage.querySelectorAll("[data-sc]"))
+      .filter((el) => !el.closest("[hidden]"))
+      .map((el) => ({
       el,
       scene: Number(el.dataset.sc),
       fx: el.dataset.fx || "rise",
