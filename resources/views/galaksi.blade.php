@@ -255,7 +255,12 @@
             {{-- Left: Sponsored By & Collaboration Partners --}}
             <div class="lys-fin-left lys-fin-partners">
               @php
-                $sponsoredBy = $sponsoredBy ?? [];
+                $sponsoredBy = $sponsoredBy ?? [
+                    [
+                        'name' => 'Vauza Tamma Abadi',
+                        'logo' => asset('assets/aistudio/sponsor/vauza tamma abadi.jpg'),
+                    ],
+                ];
                 $collaborationPartners = $collaborationPartners ?? [];
               @endphp
 
