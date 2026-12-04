@@ -582,33 +582,50 @@ body {
   gap: 10px;
 }
 
+.lys-fin-partner-grid.is-compact {
+  max-width: min(440px, 44cqw);
+  gap: 8px;
+}
+
 .lys-fin-partner-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 110px;
   padding: 8px 14px;
-  border: 1px solid rgba(182, 176, 149, 0.28);
-  background: rgba(3, 28, 38, 0.45);
-  color: var(--lys-bone);
+  border: 1px solid rgba(182, 176, 149, 0.35);
+  background: #ffffff;
+  color: #031c26;
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+.lys-fin-partner-item.is-compact {
+  min-width: auto;
+  padding: 4px 6px;
 }
 
 .lys-fin-partner-item.is-empty {
   min-width: 140px;
   padding: 10px 18px;
   border-style: dashed;
+  background: rgba(3, 28, 38, 0.45);
+  color: var(--lys-bone);
   opacity: 0.65;
 }
 
 .lys-fin-partner-logo {
   display: block;
-  height: 84px;
+  height: 76px;
   width: auto;
-  max-width: 160px;
+  max-width: 150px;
   object-fit: contain;
+}
+
+.lys-fin-partner-item.is-compact .lys-fin-partner-logo {
+  height: 40px;
+  max-width: 72px;
 }
 
 .lys-fin-eyebrow {
@@ -814,6 +831,27 @@ body {
 
   .lys-fin-hint {
     text-align: center;
+  }
+
+  .lys-fin-partners {
+    gap: 1.4cqh;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .lys-fin-partner-grid.is-compact {
+    max-width: 100%;
+    gap: 5px;
+  }
+
+  .lys-fin-partner-logo {
+    height: 52px;
+    max-width: 120px;
+  }
+
+  .lys-fin-partner-item.is-compact .lys-fin-partner-logo {
+    height: 30px;
+    max-width: 56px;
   }
 }
 

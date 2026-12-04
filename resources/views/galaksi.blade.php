@@ -261,7 +261,26 @@
                         'logo' => asset('assets/aistudio/sponsor/vauza tamma abadi.jpg'),
                     ],
                 ];
-                $collaborationPartners = $collaborationPartners ?? [];
+
+                if (!isset($collaborationPartners)) {
+                    $umkmDir = public_path('assets/aistudio/umkm');
+                    $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'svg'];
+                    $collaborationPartners = is_dir($umkmDir)
+                        ? collect(\Illuminate\Support\Facades\File::allFiles($umkmDir))
+                            ->filter(fn ($file) => in_array(strtolower($file->getExtension()), $allowedExt, true))
+                            ->sortBy(fn ($file) => $file->getFilename(), SORT_NATURAL | SORT_FLAG_CASE)
+                            ->map(function ($file) {
+                                $relative = ltrim(str_replace('\\', '/', substr($file->getPathname(), strlen(public_path()))), '/');
+                                $encoded = implode('/', array_map('rawurlencode', explode('/', $relative)));
+                                return [
+                                    'name' => pathinfo($file->getFilename(), PATHINFO_FILENAME),
+                                    'logo' => asset($encoded),
+                                ];
+                            })
+                            ->values()
+                            ->all()
+                        : [];
+                }
               @endphp
 
               <div class="lys-hidden-init lys-fin-partner-group" data-sc="{{ $contactSceneIndex }}" data-fx="rise" data-d="0.15">
@@ -285,11 +304,11 @@
 
               <div class="lys-hidden-init lys-fin-partner-group" data-sc="{{ $contactSceneIndex }}" data-fx="rise" data-d="0.35">
                 <div class="lys-sans lys-fin-eyebrow lys-fin-partner-label">Collaboration Partners</div>
-                <div class="lys-fin-partner-grid">
+                <div class="lys-fin-partner-grid is-compact">
                   @forelse ($collaborationPartners as $partner)
-                    <div class="lys-fin-partner-item">
+                    <div class="lys-fin-partner-item is-compact" title="{{ $partner['name'] ?? 'Partner' }}">
                       @if (!empty($partner['logo']))
-                        <img src="{{ $partner['logo'] }}" alt="{{ $partner['name'] ?? 'Partner' }}" class="lys-fin-partner-logo" draggable="false">
+                        <img src="{{ $partner['logo'] }}" alt="{{ $partner['name'] ?? 'Partner' }}" class="lys-fin-partner-logo" loading="lazy" draggable="false">
                       @else
                         <span class="lys-sans">{{ $partner['name'] ?? '' }}</span>
                       @endif
